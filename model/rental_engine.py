@@ -1,5 +1,12 @@
+
+from contextlib import closing
+from datetime import datetime
+
 from .rental import Rental
 from .fuel_price import FuelPrice
+from .database import Database
+from .customer import Customer
+from .vehicle import VehicleStatus
 
 
 class RentalEngine:
@@ -7,6 +14,10 @@ class RentalEngine:
         self.__vehicles = {}
         self.__active_rentals = {}
         self.__rental_history = []
+
+    # ==================================
+    # KENDARAAN
+    # ==================================
 
     def add_vehicle(self, vehicle):
         if vehicle.vehicle_id in self.__vehicles:
@@ -16,6 +27,9 @@ class RentalEngine:
 
     def get_vehicle(self, vehicle_id):
         return self.__vehicles.get(vehicle_id)
+
+    def get_active_rental(self, vehicle_id):
+        return self.__active_rentals.get(vehicle_id)
 
     def has_active_rental(self, vehicle_id):
         return vehicle_id in self.__active_rentals
@@ -30,6 +44,104 @@ class RentalEngine:
         for vehicle in self.__vehicles.values():
             print("\n-------------------------")
             vehicle.display_info()
+
+    # ==================================
+    # MEMULIHKAN TRANSAKSI DARI DATABASE
+    # ==================================
+
+    def restore_active_rentals(self):
+        restored_count = 0
+
+        with closing(Database.get_connection()) as connection:
+            rows = connection.execute("""
+                SELECT
+                    r.id_rental,
+                    r.nik,
+                    r.id_kendaraan,
+                    r.waktu_sewa,
+                    r.waktu_jatuh_tempo,
+                    r.bbm_awal,
+                    r.durasi_sewa,
+                    r.total_sewa,
+                    c.nama,
+                    c.no_hp,
+                    c.alamat
+                FROM rental r
+                JOIN customer c ON r.nik = c.nik
+                WHERE r.status = 'Aktif'
+            """).fetchall()
+
+        for row in rows:
+            vehicle_id = row["id_kendaraan"]
+
+            # Pastikan kendaraan sudah dimuat
+            vehicle = self.__vehicles.get(vehicle_id)
+
+            if vehicle is None:
+                raise ValueError(
+                    f"Kendaraan {vehicle_id} belum dimuat ke RentalEngine."
+                )
+
+            # Pastikan transaksi belum ada di memori
+            if vehicle_id in self.__active_rentals:
+                continue
+
+            # Pastikan status kendaraan sesuai database
+            if vehicle.status != VehicleStatus.RENTED:
+                raise ValueError(
+                    f"Status kendaraan {vehicle_id} tidak sesuai "
+                    "dengan transaksi aktif."
+                )
+
+            # Pulihkan data pelanggan
+            customer = Customer(
+                row["nik"],
+                row["nama"],
+                row["no_hp"],
+                row["alamat"]
+            )
+
+            # Pulihkan waktu transaksi
+            rental_time = datetime.fromisoformat(
+                row["waktu_sewa"]
+            )
+
+            due_time = datetime.fromisoformat(
+                row["waktu_jatuh_tempo"]
+            )
+
+            # Ambil harga BBM dari database
+            fuel_price = FuelPrice.get_price(
+                vehicle.fuel_type
+            )
+
+            # Buat kembali objek Rental
+            rental = Rental.restore(
+                customer=customer,
+                vehicle=vehicle,
+                duration_days=row["durasi_sewa"],
+                fuel_price=fuel_price,
+                initial_fuel_liters=row["bbm_awal"],
+                rental_time=rental_time,
+                due_time=due_time,
+                rental_cost=row["total_sewa"]
+            )
+
+            self.__active_rentals[vehicle_id] = rental
+            self.__rental_history.append(rental)
+
+            restored_count += 1
+
+        print(
+            f"\nPemulihan transaksi berhasil: "
+            f"{restored_count} transaksi aktif."
+        )
+
+        return restored_count
+
+    # ==================================
+    # PENYEWAAN
+    # ==================================
 
     def rent_vehicle(
         self,
@@ -47,7 +159,9 @@ class RentalEngine:
 
         vehicle = self.__vehicles[vehicle_id]
 
-        fuel_price = FuelPrice.get_price(vehicle.fuel_type)
+        fuel_price = FuelPrice.get_price(
+            vehicle.fuel_type
+        )
 
         rental = Rental(
             customer,
@@ -67,6 +181,10 @@ class RentalEngine:
         print(f"Biaya Sewa   : Rp{rental.rental_cost:,.0f}")
 
         return rental
+
+    # ==================================
+    # PENGEMBALIAN
+    # ==================================
 
     def return_vehicle(
         self,
@@ -94,6 +212,10 @@ class RentalEngine:
 
         return total_payment
 
+    # ==================================
+    # MENAMPILKAN TRANSAKSI AKTIF
+    # ==================================
+
     def show_active_rentals(self):
         print("\n=== PENYEWAAN AKTIF ===")
 
@@ -108,6 +230,10 @@ class RentalEngine:
             print(f"Merek        : {rental.vehicle.brand}")
             print(f"Biaya Sewa   : Rp{rental.rental_cost:,.0f}")
 
+    # ==================================
+    # RIWAYAT PENYEWAAN
+    # ==================================
+
     def show_rental_history(self):
         print("\n=== RIWAYAT PENYEWAAN ===")
 
@@ -115,7 +241,10 @@ class RentalEngine:
             print("Belum ada riwayat penyewaan.")
             return
 
-        for index, rental in enumerate(self.__rental_history, start=1):
+        for index, rental in enumerate(
+            self.__rental_history,
+            start=1
+        ):
             status = (
                 "Sudah Dikembalikan"
                 if rental.is_returned

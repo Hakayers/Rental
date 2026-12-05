@@ -1,13 +1,24 @@
+
+from contextlib import closing
+
+from .database import Database
+
+
 class FuelPrice:
-    PRICES = {
-        "Pertalite": 10000,
-        "Pertamax": 12000,
-        "Solar": 6800
-    }
 
     @classmethod
     def get_price(cls, fuel_type):
-        if fuel_type not in cls.PRICES:
-            raise ValueError("Jenis BBM belum memiliki harga.")
 
-        return cls.PRICES[fuel_type]
+        with closing(Database.get_connection()) as connection:
+            row = connection.execute("""
+                SELECT harga_per_liter
+                FROM bbm
+                WHERE jenis_bbm = ?
+            """, (fuel_type,)).fetchone()
+
+        if row is None:
+            raise ValueError(
+                "Jenis BBM belum terdaftar di database."
+            )
+
+        return row["harga_per_liter"]

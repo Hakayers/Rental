@@ -1,8 +1,6 @@
+
 from datetime import timedelta
 
-from model.car import Car
-from model.motorcycle import Motorcycle
-from model.truck import Truck
 from model.rental_engine import RentalEngine
 
 from controller.customer_controller import CustomerController
@@ -23,51 +21,25 @@ def main():
     rental_controller = RentalController(engine)
 
     # ==============================
-    # DATA KENDARAAN
+    # MEMUAT DATA DARI DATABASE
     # ==============================
 
-    vehicle_controller.add_vehicle(
-        Car(
-            "C001",
-            "Toyota Avanza",
-            300000,
-            "Pertamax",
-            43,
-            7
-        )
-    )
+    try:
+        total_vehicles = vehicle_controller.load_vehicles()
 
-    vehicle_controller.add_vehicle(
-        Car(
-            "C002",
-            "Toyota Innova",
-            400000,
-            "Pertamax",
-            55,
-            7
-        )
-    )
+        print("\n=== INISIALISASI DATABASE ===")
+        print(f"Berhasil memuat {total_vehicles} kendaraan.")
 
-    vehicle_controller.add_vehicle(
-        Motorcycle(
-            "M001",
-            "Honda Vario",
-            60000,
-            "Pertalite",
-            5.5
-        )
-    )
+        restored_count = rental_controller.restore_active_rentals()
 
-    vehicle_controller.add_vehicle(
-        Truck(
-            "T001",
-            "Mitsubishi Fuso",
-            100000,
-            "Solar",
-            100,
-            5
+        print(
+            f"Berhasil memulihkan {restored_count} "
+            "transaksi aktif."
         )
-    )
+
+    except Exception as e:
+        print(f"Gagal menginisialisasi aplikasi: {e}")
+        return
 
     # ==============================
     # MENU UTAMA
@@ -181,8 +153,6 @@ def main():
 
             vehicle_id = input("Masukkan ID kendaraan: ")
 
-            # Periksa transaksi aktif terlebih dahulu
-
             if not rental_controller.has_active_rental(vehicle_id):
 
                 print(
@@ -205,13 +175,16 @@ def main():
                     input("Jumlah jam keterlambatan: ")
                 )
 
+                if late_hours < 0:
+                    raise ValueError(
+                        "Jam keterlambatan tidak boleh negatif."
+                    )
+
                 late_duration = timedelta(hours=late_hours)
 
                 final_fuel_liters = float(
                     input("Jumlah BBM akhir (liter): ")
                 )
-
-                # Validasi langsung setelah input BBM akhir
 
                 if final_fuel_liters < 0:
                     raise ValueError(
