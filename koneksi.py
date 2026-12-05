@@ -1,29 +1,23 @@
-
 from model.database import Database
 
-try:
-    connection = Database.get_connection()
+db = Database()
 
-    print("Koneksi database berhasil!")
+connection = db.get_connection()
 
-    cursor = connection.cursor()
+print("Koneksi database berhasil!")
 
-    # Memeriksa tabel yang tersedia
-    cursor.execute("""
-        SELECT name
-        FROM sqlite_master
-        WHERE type = 'table'
-    """)
+cursor = connection.cursor()
 
-    tables = cursor.fetchall()
+cursor.execute("""
+    SELECT name
+    FROM sqlite_master
+    WHERE type = 'table'
+    AND name NOT LIKE 'sqlite_%'
+""")
 
-    print("\nDaftar tabel dalam database:")
+print("\nDaftar tabel:")
 
-    for table in tables:
-        print("-", table["name"])
+for row in cursor.fetchall():
+    print("-", row["name"])
 
-    connection.close()
-
-except Exception as e:
-    print("Koneksi database gagal!")
-    print("Penyebab:", e)
+connection.close()
