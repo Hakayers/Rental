@@ -1,5 +1,5 @@
-from rental import Rental
-from fuel_price import FuelPrice
+from .rental import Rental
+from .fuel_price import FuelPrice
 
 
 class RentalEngine:

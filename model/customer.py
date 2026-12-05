@@ -1,21 +1,26 @@
+
 class Customer:
-    def __init__(self, customer_id, name, phone):
-        if not customer_id:
-            raise ValueError("ID pelanggan harus diisi.")
+    def __init__(self, nik, name, phone, address):
+        if not nik:
+            raise ValueError("NIK harus diisi.")
 
         if not name:
             raise ValueError("Nama pelanggan harus diisi.")
 
         if not phone:
-            raise ValueError("Nomor telepon harus diisi.")
+            raise ValueError("Nomor HP harus diisi.")
 
-        self.__customer_id = customer_id
+        if not address:
+            raise ValueError("Alamat harus diisi.")
+
+        self.__nik = nik
         self.__name = name
         self.__phone = phone
+        self.__address = address
 
     @property
-    def customer_id(self):
-        return self.__customer_id
+    def nik(self):
+        return self.__nik
 
     @property
     def name(self):
@@ -25,7 +30,12 @@ class Customer:
     def phone(self):
         return self.__phone
 
+    @property
+    def address(self):
+        return self.__address
+
     def display_info(self):
-        print(f"ID Pelanggan : {self.customer_id}")
-        print(f"Nama         : {self.name}")
-        print(f"Nomor Telepon: {self.phone}")
+        print(f"NIK       : {self.nik}")
+        print(f"Nama      : {self.name}")
+        print(f"Nomor HP  : {self.phone}")
+        print(f"Alamat    : {self.address}")

@@ -1,5 +1,5 @@
-from vehicle import VehicleStatus
-from penalty import Penalty
+from .vehicle import VehicleStatus
+from .penalty import Penalty
 
 
 class Rental:
