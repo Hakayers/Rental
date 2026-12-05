@@ -1,78 +1,136 @@
 from datetime import timedelta
 
-from car import Car
-from motorcycle import Motorcycle
-from truck import Truck
-from customer import Customer
-from rental_engine import RentalEngine
-from vehicle import VehicleStatus
+from model.car import Car
+from model.motorcycle import Motorcycle
+from model.truck import Truck
+from model.rental_engine import RentalEngine
+
+from controller.customer_controller import CustomerController
+from controller.vehicle_controller import VehicleController
+from controller.rental_controller import RentalController
 
 
 def main():
+
+    # ==============================
+    # INISIALISASI MODEL DAN CONTROLLER
+    # ==============================
+
     engine = RentalEngine()
 
-    # Data kendaraan
-    engine.add_vehicle(
-        Car("C001", "Toyota Avanza", 300000, "Pertamax", 43, 7)
+    customer_controller = CustomerController()
+    vehicle_controller = VehicleController(engine)
+    rental_controller = RentalController(engine)
+
+    # ==============================
+    # DATA KENDARAAN
+    # ==============================
+
+    vehicle_controller.add_vehicle(
+        Car(
+            "C001",
+            "Toyota Avanza",
+            300000,
+            "Pertamax",
+            43,
+            7
+        )
     )
 
-    engine.add_vehicle(
-        Car("C002", "Toyota Innova", 400000, "Pertamax", 55, 7)
+    vehicle_controller.add_vehicle(
+        Car(
+            "C002",
+            "Toyota Innova",
+            400000,
+            "Pertamax",
+            55,
+            7
+        )
     )
 
-    engine.add_vehicle(
-        Motorcycle("M001", "Honda Vario", 60000, "Pertalite", 5.5)
+    vehicle_controller.add_vehicle(
+        Motorcycle(
+            "M001",
+            "Honda Vario",
+            60000,
+            "Pertalite",
+            5.5
+        )
     )
 
-    engine.add_vehicle(
-        Truck("T001", "Mitsubishi Fuso", 5, 100000, "Solar", 100)
+    vehicle_controller.add_vehicle(
+        Truck(
+            "T001",
+            "Mitsubishi Fuso",
+            100000,
+            "Solar",
+            100,
+            5
+        )
     )
+
+    # ==============================
+    # MENU UTAMA
+    # ==============================
 
     while True:
+
         print("\n========== VEHICLE RENTAL ==========")
         print("1. Lihat Kendaraan")
         print("2. Sewa Kendaraan")
         print("3. Kembalikan Kendaraan")
         print("4. Lihat Penyewaan Aktif")
         print("5. Lihat Riwayat Penyewaan")
-        print("6. Keluar")
+        print("6. Lihat Data Pelanggan")
+        print("7. Keluar")
         print("====================================")
 
         choice = input("Pilih menu: ")
 
+        # ==============================
         # MENU 1: LIHAT KENDARAAN
-        if choice == "1":
-            engine.show_vehicles()
+        # ==============================
 
+        if choice == "1":
+
+            vehicle_controller.show_vehicles()
+
+        # ==============================
         # MENU 2: SEWA KENDARAAN
+        # ==============================
+
         elif choice == "2":
+
             print("\n=== SEWA KENDARAAN ===")
 
-            engine.show_vehicles()
+            vehicle_controller.show_vehicles()
 
             vehicle_id = input("\nMasukkan ID kendaraan: ")
 
-            vehicle = engine.get_vehicle(vehicle_id)
+            vehicle = vehicle_controller.get_vehicle(vehicle_id)
 
             if vehicle is None:
                 print("Kendaraan tidak ditemukan.")
                 continue
 
-            if vehicle.status != VehicleStatus.AVAILABLE:
+            if not vehicle_controller.check_availability(vehicle_id):
                 print("Kendaraan sedang tidak tersedia.")
                 continue
 
             try:
+
                 print("\n=== DATA PENYEWA ===")
 
-                customer_id = input("ID pelanggan: ")
+                nik = input("NIK pelanggan: ")
                 name = input("Nama pelanggan: ")
                 phone = input("Nomor telepon: ")
+                address = input("Alamat pelanggan: ")
 
-                customer = Customer(
-                    customer_id,
+                customer = customer_controller.add_customer(
+                    nik,
                     name,
-                    phone
+                    phone,
+                    address
                 )
 
                 print("\n=== DURASI PENYEWAAN ===")
@@ -94,7 +152,7 @@ def main():
                 duration = int(input("Durasi sewa: "))
 
                 print(
-                    f"Kapasitas tangki kendaraan: "
+                    f"\nKapasitas tangki kendaraan: "
                     f"{vehicle.fuel_capacity} liter"
                 )
 
@@ -102,7 +160,7 @@ def main():
                     input("Jumlah BBM awal (liter): ")
                 )
 
-                engine.rent_vehicle(
+                rental_controller.rent_vehicle(
                     customer,
                     vehicle_id,
                     duration,
@@ -113,25 +171,33 @@ def main():
             except ValueError as e:
                 print(f"Penyewaan gagal: {e}")
 
+        # ==============================
         # MENU 3: PENGEMBALIAN KENDARAAN
+        # ==============================
+
         elif choice == "3":
+
             print("\n=== PENGEMBALIAN KENDARAAN ===")
 
             vehicle_id = input("Masukkan ID kendaraan: ")
 
-            # Cek transaksi aktif sebelum meminta data lainnya
-            if not engine.has_active_rental(vehicle_id):
+            # Periksa transaksi aktif terlebih dahulu
+
+            if not rental_controller.has_active_rental(vehicle_id):
+
                 print(
                     "Pengembalian gagal. "
                     "Tidak ada transaksi aktif untuk kendaraan ini."
                 )
+
                 continue
 
             try:
-                vehicle = engine.get_vehicle(vehicle_id)
+
+                vehicle = vehicle_controller.get_vehicle(vehicle_id)
 
                 print(
-                    f"Kapasitas tangki kendaraan: "
+                    f"\nKapasitas tangki kendaraan: "
                     f"{vehicle.fuel_capacity} liter"
                 )
 
@@ -146,6 +212,7 @@ def main():
                 )
 
                 # Validasi langsung setelah input BBM akhir
+
                 if final_fuel_liters < 0:
                     raise ValueError(
                         "Jumlah BBM akhir tidak boleh negatif."
@@ -164,7 +231,7 @@ def main():
                     input("Biaya tilang: Rp")
                 )
 
-                engine.return_vehicle(
+                rental_controller.return_vehicle(
                     vehicle_id,
                     late_duration,
                     final_fuel_liters,
@@ -177,20 +244,44 @@ def main():
             except ValueError as e:
                 print(f"Pengembalian gagal: {e}")
 
+        # ==============================
         # MENU 4: PENYEWAAN AKTIF
+        # ==============================
+
         elif choice == "4":
-            engine.show_active_rentals()
 
+            rental_controller.show_active_rentals()
+
+        # ==============================
         # MENU 5: RIWAYAT PENYEWAAN
-        elif choice == "5":
-            engine.show_rental_history()
+        # ==============================
 
-        # MENU 6: KELUAR
+        elif choice == "5":
+
+            rental_controller.show_rental_history()
+
+        # ==============================
+        # MENU 6: DATA PELANGGAN
+        # ==============================
+
         elif choice == "6":
-            print("Terima kasih telah menggunakan Vehicle Rental.")
+
+            customer_controller.show_customers()
+
+        # ==============================
+        # MENU 7: KELUAR
+        # ==============================
+
+        elif choice == "7":
+
+            print(
+                "Terima kasih telah menggunakan Vehicle Rental."
+            )
+
             break
 
         else:
+
             print("Pilihan menu tidak valid.")
 
 
