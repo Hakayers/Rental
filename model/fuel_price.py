@@ -9,7 +9,7 @@ class FuelPrice:
     @classmethod
     def get_price(cls, fuel_type):
 
-        with closing(Database.get_connection()) as connection:
+        with closing(Database().get_connection()) as connection:
             row = connection.execute("""
                 SELECT harga_per_liter
                 FROM bbm

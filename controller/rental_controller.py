@@ -96,7 +96,7 @@ class RentalController:
         )
 
         try:
-            with closing(Database.get_connection()) as connection:
+            with closing(Database().get_connection()) as connection:
                 with connection:
                     connection.execute(
                         """
@@ -165,7 +165,7 @@ class RentalController:
         if final_fuel_liters > rental.vehicle.fuel_capacity:
             raise ValueError("BBM akhir melebihi kapasitas tangki.")
 
-        with closing(Database.get_connection()) as connection:
+        with closing(Database().get_connection()) as connection:
             with connection:
                 row = connection.execute(
                     """

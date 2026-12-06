@@ -52,7 +52,7 @@ class RentalEngine:
     def restore_active_rentals(self):
         restored_count = 0
 
-        with closing(Database.get_connection()) as connection:
+        with closing(Database().get_connection()) as connection:
             rows = connection.execute("""
                 SELECT
                     r.id_rental,

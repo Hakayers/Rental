@@ -15,7 +15,7 @@ class CustomerController:
         customer = Customer(nik, name, phone, address)
 
         try:
-            with closing(Database.get_connection()) as connection:
+            with closing(Database().get_connection()) as connection:
                 with connection:
                     connection.execute("""
                         INSERT INTO customer
@@ -36,7 +36,7 @@ class CustomerController:
     # Mengambil satu pelanggan berdasarkan NIK
     def get_customer(self, nik):
 
-        with closing(Database.get_connection()) as connection:
+        with closing(Database().get_connection()) as connection:
             row = connection.execute("""
                 SELECT nik, nama, no_hp, alamat
                 FROM customer
@@ -56,7 +56,7 @@ class CustomerController:
     # Mengambil seluruh data pelanggan
     def get_all_customers(self):
 
-        with closing(Database.get_connection()) as connection:
+        with closing(Database().get_connection()) as connection:
             rows = connection.execute("""
                 SELECT nik, nama, no_hp, alamat
                 FROM customer

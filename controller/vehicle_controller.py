@@ -29,7 +29,7 @@ class VehicleController:
     # Memuat seluruh kendaraan dari database
     def load_vehicles(self):
 
-        with closing(Database.get_connection()) as connection:
+        with closing(Database().get_connection()) as connection:
 
             cars = connection.execute("""
                 SELECT mobil.*, bbm.jenis_bbm
@@ -125,7 +125,7 @@ class VehicleController:
 
         db_status = status_mapping[status]
 
-        with closing(Database.get_connection()) as connection:
+        with closing(Database().get_connection()) as connection:
             with connection:
                 cursor = connection.execute(
                     f"""
