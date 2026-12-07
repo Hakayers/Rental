@@ -6,12 +6,13 @@ from .rental import Rental
 from .fuel_price import FuelPrice
 from .database import Database
 from .customer import Customer
-from .vehicle import VehicleStatus
+from .vehicle import Vehicle, VehicleStatus
+from .generic_repository import GenericRepository
 
 
 class RentalEngine:
     def __init__(self):
-        self.__vehicles = {}
+        self.__vehicles = GenericRepository[Vehicle]()
         self.__active_rentals = {}
         self.__rental_history = []
 
@@ -20,10 +21,10 @@ class RentalEngine:
     # ==================================
 
     def add_vehicle(self, vehicle):
-        if vehicle.vehicle_id in self.__vehicles:
+        if self.__vehicles.get(vehicle.vehicle_id) is not None:
             raise ValueError("ID kendaraan sudah terdaftar.")
 
-        self.__vehicles[vehicle.vehicle_id] = vehicle
+        self.__vehicles.add(vehicle.vehicle_id, vehicle)
 
     def get_vehicle(self, vehicle_id):
         return self.__vehicles.get(vehicle_id)
@@ -37,11 +38,11 @@ class RentalEngine:
     def show_vehicles(self):
         print("\n=== DAFTAR KENDARAAN ===")
 
-        if not self.__vehicles:
+        if self.__vehicles.count() == 0:
             print("Belum ada kendaraan terdaftar.")
             return
 
-        for vehicle in self.__vehicles.values():
+        for vehicle in self.__vehicles.get_all():
             print("\n-------------------------")
             vehicle.display_info()
 
@@ -74,7 +75,6 @@ class RentalEngine:
         for row in rows:
             vehicle_id = row["id_kendaraan"]
 
-            # Pastikan kendaraan sudah dimuat
             vehicle = self.__vehicles.get(vehicle_id)
 
             if vehicle is None:
@@ -82,18 +82,15 @@ class RentalEngine:
                     f"Kendaraan {vehicle_id} belum dimuat ke RentalEngine."
                 )
 
-            # Pastikan transaksi belum ada di memori
             if vehicle_id in self.__active_rentals:
                 continue
 
-            # Pastikan status kendaraan sesuai database
             if vehicle.status != VehicleStatus.RENTED:
                 raise ValueError(
                     f"Status kendaraan {vehicle_id} tidak sesuai "
                     "dengan transaksi aktif."
                 )
 
-            # Pulihkan data pelanggan
             customer = Customer(
                 row["nik"],
                 row["nama"],
@@ -101,7 +98,6 @@ class RentalEngine:
                 row["alamat"]
             )
 
-            # Pulihkan waktu transaksi
             rental_time = datetime.fromisoformat(
                 row["waktu_sewa"]
             )
@@ -110,12 +106,10 @@ class RentalEngine:
                 row["waktu_jatuh_tempo"]
             )
 
-            # Ambil harga BBM dari database
             fuel_price = FuelPrice.get_price(
                 vehicle.fuel_type
             )
 
-            # Buat kembali objek Rental
             rental = Rental.restore(
                 customer=customer,
                 vehicle=vehicle,
@@ -151,13 +145,13 @@ class RentalEngine:
         initial_fuel_liters,
         unit="day"
     ):
-        if vehicle_id not in self.__vehicles:
+        vehicle = self.__vehicles.get(vehicle_id)
+
+        if vehicle is None:
             raise ValueError("Kendaraan tidak ditemukan.")
 
         if vehicle_id in self.__active_rentals:
             raise ValueError("Kendaraan sedang disewa.")
-
-        vehicle = self.__vehicles[vehicle_id]
 
         fuel_price = FuelPrice.get_price(
             vehicle.fuel_type
